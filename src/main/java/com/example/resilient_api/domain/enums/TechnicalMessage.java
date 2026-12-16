@@ -14,9 +14,10 @@ public enum TechnicalMessage {
     INVALID_EMAIL("403", "Invalid email, please verify", "email"),
     INVALID_MESSAGE_ID("404", "Invalid Message ID, please verify", "messageId"),
     UNSUPPORTED_OPERATION("501", "Method not supported, please try again", ""),
-    USER_CREATED("201", "User created successfully", ""),
-    ADAPTER_RESPONSE_NOT_FOUND("404-0", "invalid email, please verify", ""),
-    USER_ALREADY_EXISTS("400","El usuario ya está registrado." ,"" );
+    PERSONA_INVALIDA("400", "Datos de persona invalidos", ""),
+    ROL_NO_PERMITIDO("403", "Rol no autorizado para esta operacion", ""),
+    CORREO_DUPLICADO("409", "El correo ya esta registrado", "correo"),
+    ADAPTER_RESPONSE_NOT_FOUND("404-0", "invalid email, please verify", "");
 
     private final String code;
     private final String message;
