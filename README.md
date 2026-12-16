@@ -5,6 +5,13 @@ obligatorios, tienen un maximo de 100 puntos de codigo Unicode y se guardan sin 
 exteriores. El correo se valida por formato y es unico distinguiendo
 mayusculas de minusculas; no se consulta un proveedor externo.
 
+El formato admite caracteres ASCII: la parte local (maximo 64 caracteres)
+permite letras, numeros y los simbolos ``!#$%&'*+/=?^_`{|}~-``, con puntos
+separando segmentos no vacios. El dominio tiene etiquetas de hasta 63
+caracteres formadas por letras, numeros y guiones interiores, separadas por
+puntos. No admite direcciones entre comillas, dominios literales ni Unicode.
+Esta regla no comprueba que la direccion exista.
+
 La respuesta 201 incluye `id`, `nombre` y `correo`. Las solicitudes invalidas
 devuelven 400, los correos duplicados 409 y los errores internos 500. La
 documentacion esta disponible en `/v3/api-docs` y `/swagger-ui.html`.
@@ -12,6 +19,8 @@ documentacion esta disponible en `/v3/api-docs` y `/swagger-ui.html`.
 El endpoint usa rutas funcionales WebFlux, un handler y mappers MapStruct con
 configuracion compartida. `PersonaOpenApiConfig` declara el contrato y el
 manejador global traduce y escribe los errores HTTP.
+El modelo valida sus invariantes al construirse y `Correo` encapsula la
+normalizacion y validacion de la direccion.
 
 El filtro `RoleAuthorizationWebFilter` acepta reglas `RouteRoleRule` como beans
 Spring, con metodo, patron de ruta, roles permitidos y mensaje de rechazo.

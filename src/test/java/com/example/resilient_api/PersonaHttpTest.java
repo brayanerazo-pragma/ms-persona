@@ -83,6 +83,7 @@ class PersonaHttpTest {
         for (String body : new String[]{
                 "{\"nombre\":\" \",\"correo\":\"ana@example.com\"}",
                 "{\"nombre\":\"Ana\",\"correo\":\"invalido\"}",
+                "{\"nombre\":\"Ana\",\"correo\":\"ana@-example.com\"}",
                 "{\"nombre\":\"Ana\",\"correo\":\" \"}",
                 "{\"nombre\":\"" + "a".repeat(101) + "\",\"correo\":\"ana@example.com\"}",
                 "{\"nombre\":\"Ana\",\"correo\":\"" + "a".repeat(100) + "@x.co\"}",
