@@ -1,0 +1,47 @@
+# Registro de personas
+
+`POST /personas` es publico y recibe JSON con `nombre` y `correo`. Ambos son
+obligatorios, tienen un maximo de 100 puntos de codigo Unicode y se guardan sin espacios
+exteriores. El correo se valida por formato y es unico distinguiendo
+mayusculas de minusculas; no se consulta un proveedor externo.
+
+La respuesta 201 incluye `id`, `nombre` y `correo`. Las solicitudes invalidas
+devuelven 400, los correos duplicados 409 y los errores internos 500. La
+documentacion esta disponible en `/v3/api-docs` y `/swagger-ui.html`.
+
+El endpoint usa rutas funcionales WebFlux, un handler y mappers MapStruct con
+configuracion compartida. `PersonaOpenApiConfig` declara el contrato y el
+manejador global traduce y escribe los errores HTTP.
+
+El filtro `RoleAuthorizationWebFilter` acepta reglas `RouteRoleRule` como beans
+Spring, con metodo, patron de ruta, roles permitidos y mensaje de rechazo.
+No hay reglas configuradas actualmente: el registro y Swagger siguen publicos.
+Si se agregan reglas, se exige una unica cabecera `X-Role` que coincida con
+todas las reglas aplicables. Esta cabecera no autentica al usuario; para
+confiar en ella se necesita un gateway autenticado que la sobrescriba y
+restrinja el acceso directo al servicio.
+
+La aplicacion usa MySQL 8.4 y R2DBC. Copia `.env.example` a `.env`,
+configura las credenciales locales y arranca `docker compose up -d`.
+Compose carga `.env`, pero la aplicacion requiere exportar `DB_HOST`,
+`DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` en su entorno.
+
+El unico archivo `application.yaml` activa `schema.sql` para los perfiles
+`local` y `dev`; sin perfil, en `staging` y en `prod` la inicializacion esta
+desactivada. El esquema debe prepararse antes del despliegue. Una tabla
+`personas` ya existente no se modifica con `CREATE TABLE IF NOT EXISTS`.
+El cambio de motor no migra ni elimina datos existentes de PostgreSQL.
+
+Para eliminar la tabla
+anterior del arquetipo y todos sus registros, revisar el entorno, hacer un
+respaldo y ejecutar manualmente `migrations\001-eliminar-users.sql`. La
+migracion no se ejecuta automaticamente.
+
+La clave del antiguo servicio externo se encontraba en la configuracion
+versionada. Eliminarla del archivo actual no la elimina del historial:
+revocarla o rotarla si sigue vigente.
+
+La prueba opcional `PersonaMySqlTest` requiere una base MySQL 8.4 aislada
+y desechable indicada con `HU10_R2DBC_URL`, `HU10_DB_USER` y
+`HU10_DB_PASSWORD`. Inserta registros de prueba y verifica concurrencia real.
+Las pruebas generan el reporte JaCoCo en `build\reports\jacoco\test`.
