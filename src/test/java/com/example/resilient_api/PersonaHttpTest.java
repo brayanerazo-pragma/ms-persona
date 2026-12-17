@@ -22,6 +22,7 @@ import java.util.Set;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 @SpringBootTest(properties = {
         "spring.sql.init.mode=never",
@@ -130,6 +131,51 @@ class PersonaHttpTest {
     }
 
     @Test
+    void consultaPersonaPublicamente() {
+        when(repository.findById(4L)).thenReturn(Mono.just(new PersonaEntity(4L, "Ana", "ana@example.com")));
+        client.get().uri("/personas/4").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.id").isEqualTo(4)
+                .jsonPath("$.nombre").isEqualTo("Ana")
+                .jsonPath("$.correo").isEqualTo("ana@example.com");
+        verify(repository).findById(4L);
+    }
+
+    @Test
+    void consultaIdInexistente() {
+        when(repository.findById(Long.MAX_VALUE)).thenReturn(Mono.empty());
+        client.get().uri("/personas/9223372036854775807").exchange().expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo("404")
+                .jsonPath("$.message").isEqualTo("Persona no encontrada")
+                .jsonPath("$.errors[0].param").isEqualTo("id");
+    }
+
+    @Test
+    void consultaRechazaIdsInvalidos() {
+        for (String id : new String[]{"0", "-1", "abc", "1.5", "9223372036854775808"}) {
+            client.get().uri("/personas/" + id).exchange().expectStatus().isBadRequest()
+                    .expectBody().jsonPath("$.code").isEqualTo("400")
+                    .jsonPath("$.errors[0].param").isEqualTo("id");
+        }
+        verify(repository, never()).findById(any(Long.class));
+    }
+
+    @Test
+    void consultaNoExponeErroresInternos() {
+        when(repository.findById(1L)).thenReturn(Mono.error(new IllegalStateException("detalle privado")));
+        client.get().uri("/personas/1").exchange().expectStatus().is5xxServerError()
+                .expectBody().jsonPath("$.code").isEqualTo("500")
+                .jsonPath("$.message").isEqualTo("Something went wrong, please try again");
+    }
+
+    @Test
+    void errorNumericoDePersistenciaNoSeConfundeConIdInvalido() {
+        when(repository.findById(1L)).thenReturn(Mono.error(new NumberFormatException("detalle privado")));
+        client.get().uri("/personas/1").exchange().expectStatus().is5xxServerError()
+                .expectBody().jsonPath("$.code").isEqualTo("500")
+                .jsonPath("$.message").isEqualTo("Something went wrong, please try again");
+    }
+
+    @Test
     void publicaOpenApiYSwagger() {
         client.get().uri("/v3/api-docs").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.paths['/personas'].post.responses['201']").exists()
@@ -140,7 +186,14 @@ class PersonaHttpTest {
                 .jsonPath("$.paths['/personas'].post.security").doesNotExist()
                 .jsonPath("$.components.schemas.RegistrarPersonaRequest.properties.nombre.maxLength").isEqualTo(100)
                 .jsonPath("$.components.schemas.RegistrarPersonaRequest.properties.correo.maxLength").isEqualTo(100)
-                .jsonPath("$.components.schemas.RegistrarPersonaRequest.required").isArray();
+                .jsonPath("$.components.schemas.RegistrarPersonaRequest.required").isArray()
+                .jsonPath("$.paths['/personas/{id}'].get.parameters[0].required").isEqualTo(true)
+                .jsonPath("$.paths['/personas/{id}'].get.parameters[0].schema.minimum").isEqualTo(1)
+                .jsonPath("$.paths['/personas/{id}'].get.responses['200']").exists()
+                .jsonPath("$.paths['/personas/{id}'].get.responses['400']").exists()
+                .jsonPath("$.paths['/personas/{id}'].get.responses['404']").exists()
+                .jsonPath("$.paths['/personas/{id}'].get.responses['500']").exists()
+                .jsonPath("$.paths['/personas/{id}'].get.security").doesNotExist();
         var redirect = client.get().uri("/swagger-ui.html").exchange().expectStatus().is3xxRedirection()
                 .returnResult(Void.class).getResponseHeaders().getLocation();
         assert redirect != null;
@@ -157,6 +210,8 @@ class PersonaHttpTest {
     void conservaEstadoDeMetodoNoPermitido() {
         client.put().uri("/personas").exchange().expectStatus().isEqualTo(405)
                 .expectHeader().valueEquals("Allow", "POST");
+        client.put().uri("/personas/1").exchange().expectStatus().isEqualTo(405)
+                .expectHeader().valueEquals("Allow", "GET");
     }
 
     @Test

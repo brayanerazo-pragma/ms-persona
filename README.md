@@ -16,6 +16,12 @@ La respuesta 201 incluye `id`, `nombre` y `correo`. Las solicitudes invalidas
 devuelven 400, los correos duplicados 409 y los errores internos 500. La
 documentacion esta disponible en `/v3/api-docs` y `/swagger-ui.html`.
 
+`GET /personas/{id}` es publico y devuelve `id`, `nombre` y `correo` con
+estado 200. El ID debe ser un entero positivo de 64 bits; un ID invalido
+devuelve 400, una persona inexistente 404 y un error interno 500. Cualquier
+consumidor que conozca el ID puede consultar el correo: no hay autenticacion
+ni control de acceso en esta operacion.
+
 El endpoint usa rutas funcionales WebFlux, un handler y mappers MapStruct con
 configuracion compartida. `PersonaOpenApiConfig` declara el contrato y el
 manejador global traduce y escribe los errores HTTP.
@@ -24,7 +30,7 @@ normalizacion y validacion de la direccion.
 
 El filtro `RoleAuthorizationWebFilter` acepta reglas `RouteRoleRule` como beans
 Spring, con metodo, patron de ruta, roles permitidos y mensaje de rechazo.
-No hay reglas configuradas actualmente: el registro y Swagger siguen publicos.
+No hay reglas configuradas actualmente: el registro, la consulta y Swagger siguen publicos.
 Si se agregan reglas, se exige una unica cabecera `X-Role` que coincida con
 todas las reglas aplicables. Esta cabecera no autentica al usuario; para
 confiar en ella se necesita un gateway autenticado que la sobrescriba y

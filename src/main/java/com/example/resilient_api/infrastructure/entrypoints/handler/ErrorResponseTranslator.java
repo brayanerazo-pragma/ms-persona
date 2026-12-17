@@ -18,7 +18,8 @@ import java.util.Map;
 @Component
 public class ErrorResponseTranslator {
     private static final Map<TechnicalMessage, HttpStatus> BUSINESS_STATUSES = Map.of(
-            TechnicalMessage.CORREO_DUPLICADO, HttpStatus.CONFLICT
+            TechnicalMessage.CORREO_DUPLICADO, HttpStatus.CONFLICT,
+            TechnicalMessage.PERSONA_NO_ENCONTRADA, HttpStatus.NOT_FOUND
     );
 
     public ErrorResponse translate(Throwable exception) {

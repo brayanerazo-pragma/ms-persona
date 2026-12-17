@@ -13,6 +13,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
 
 import java.time.Duration;
 import java.util.List;
@@ -34,6 +35,22 @@ class PersonaMySqlTest {
         registry.add("spring.r2dbc.url", () -> System.getenv("HU10_R2DBC_URL"));
         registry.add("spring.r2dbc.username", () -> System.getenv("HU10_DB_USER"));
         registry.add("spring.r2dbc.password", () -> System.getenv("HU10_DB_PASSWORD"));
+    }
+
+    @Test
+    void consultaPersonaRegistradaEnMySql() {
+        String correo = "hu7b-" + UUID.randomUUID() + "@example.com";
+        PersonaResponse creada = client.post().uri("/personas").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"nombre\":\"Ana\",\"correo\":\"" + correo + "\"}")
+                .exchange().expectStatus().isCreated().expectBody(PersonaResponse.class)
+                .returnResult().getResponseBody();
+        assertThat(creada).isNotNull();
+        client.get().uri("/personas/{id}", creada.id()).exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.id").isEqualTo(creada.id().intValue())
+                .jsonPath("$.nombre").isEqualTo("Ana")
+                .jsonPath("$.correo").isEqualTo(correo);
+        client.get().uri("/personas/{id}", Long.MAX_VALUE).exchange().expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo("404");
     }
 
     @Test
