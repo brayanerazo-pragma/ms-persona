@@ -5,4 +5,6 @@ import reactor.core.publisher.Mono;
 
 public interface PersonaPersistencePort {
     Mono<Persona> guardar(Persona persona);
+
+    Mono<Persona> consultarPorId(Long id);
 }

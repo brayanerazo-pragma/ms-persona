@@ -27,4 +27,9 @@ public class PersonaPersistenceAdapter implements PersonaPersistencePort {
                         ex -> new BusinessException(TechnicalMessage.CORREO_DUPLICADO))
                 .map(mapper::toDomain);
     }
+
+    @Override
+    public Mono<Persona> consultarPorId(Long id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
 }

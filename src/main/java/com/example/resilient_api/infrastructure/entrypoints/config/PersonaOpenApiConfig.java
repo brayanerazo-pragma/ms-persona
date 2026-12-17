@@ -10,6 +10,8 @@ import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
@@ -45,6 +47,20 @@ public class PersonaOpenApiConfig {
                             .addApiResponse("409", response("Correo duplicado", "APIResponse"))
                             .addApiResponse("500", response("Error interno", "APIResponse")));
             openApi.path("/personas", new PathItem().post(register));
+            Operation consult = new Operation()
+                    .operationId("consultarPersonaPorId")
+                    .tags(List.of("Personas"))
+                    .summary("Consultar una persona por ID")
+                    .description("Operacion publica sin autenticacion; expone nombre y correo de la persona.")
+                    .addParametersItem(new Parameter().name("id").in("path").required(true)
+                            .description("Identificador entero positivo de 64 bits")
+                            .schema(new IntegerSchema().format("int64").minimum(java.math.BigDecimal.ONE)))
+                    .responses(new ApiResponses()
+                            .addApiResponse("200", response("Persona encontrada", "PersonaResponse"))
+                            .addApiResponse("400", response("Identificador invalido", "APIResponse"))
+                            .addApiResponse("404", response("Persona no encontrada", "APIResponse"))
+                            .addApiResponse("500", response("Error interno", "APIResponse")));
+            openApi.path("/personas/{id}", new PathItem().get(consult));
         };
     }
 

@@ -6,6 +6,7 @@ import com.example.resilient_api.domain.model.Persona;
 import com.example.resilient_api.domain.model.Correo;
 import com.example.resilient_api.domain.spi.PersonaPersistencePort;
 import com.example.resilient_api.domain.usecase.RegistrarPersonaUseCase;
+import com.example.resilient_api.domain.usecase.ConsultarPersonaUseCase;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -44,6 +45,27 @@ class PersonaDomainTest {
         StepVerifier.create(new RegistrarPersonaUseCase(persistence).registrar(entrada))
                 .expectNext(guardada).verifyComplete();
         verify(persistence).guardar(entrada);
+    }
+
+    @Test
+    void consultaPersonaYPropagaErroresDePersistencia() {
+        PersonaPersistencePort persistence = mock(PersonaPersistencePort.class);
+        Persona persona = new Persona(1L, "Ana", new Correo("ana@example.com"));
+        when(persistence.consultarPorId(1L)).thenReturn(Mono.just(persona));
+        when(persistence.consultarPorId(2L)).thenReturn(Mono.error(new IllegalStateException("interno")));
+        ConsultarPersonaUseCase consulta = new ConsultarPersonaUseCase(persistence);
+        StepVerifier.create(consulta.consultarPorId(1L)).expectNext(persona).verifyComplete();
+        StepVerifier.create(consulta.consultarPorId(2L)).expectError(IllegalStateException.class).verify();
+    }
+
+    @Test
+    void consultaReportaPersonaInexistente() {
+        PersonaPersistencePort persistence = mock(PersonaPersistencePort.class);
+        when(persistence.consultarPorId(1L)).thenReturn(Mono.empty());
+        StepVerifier.create(new ConsultarPersonaUseCase(persistence).consultarPorId(1L))
+                .expectErrorMatches(e -> e instanceof BusinessException business
+                        && business.getTechnicalMessage() == TechnicalMessage.PERSONA_NO_ENCONTRADA)
+                .verify();
     }
 
     @Test
