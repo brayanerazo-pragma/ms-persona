@@ -9,6 +9,7 @@ import com.example.resilient_api.infrastructure.adapters.persistenceadapter.repo
 import org.springframework.stereotype.Component;
 import org.springframework.dao.DuplicateKeyException;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 
 @Component
 public class PersonaPersistenceAdapter implements PersonaPersistencePort {
@@ -31,5 +32,10 @@ public class PersonaPersistenceAdapter implements PersonaPersistencePort {
     @Override
     public Mono<Persona> consultarPorId(Long id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public Flux<Persona> listar(long offset, int limit) {
+        return repository.listar(offset, limit).map(mapper::toDomain);
     }
 }

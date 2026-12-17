@@ -20,11 +20,12 @@ import static org.springframework.web.reactive.function.server.RouterFunctions.r
 public class PersonaRouter {
     @Bean
     public RouterFunction<ServerResponse> personaRoutes(PersonaHandler handler) {
-        return route(POST("/personas"), handler::registrar)
-                .andRoute(GET("/personas/{id}"), handler::consultarPorId)
-                .andRoute(path("/personas"),
-                        request -> Mono.error(new MethodNotAllowedException(request.method(), Set.of(HttpMethod.POST))))
-                .andRoute(path("/personas/{id}"),
+        return route(POST(PersonaPaths.PERSONAS), handler::registrar)
+                .andRoute(GET(PersonaPaths.PERSONA_POR_ID), handler::consultarPorId)
+                .andRoute(GET(PersonaPaths.PERSONAS), handler::listar)
+                .andRoute(path(PersonaPaths.PERSONAS),
+                        request -> Mono.error(new MethodNotAllowedException(request.method(), Set.of(HttpMethod.GET, HttpMethod.POST))))
+                .andRoute(path(PersonaPaths.PERSONA_POR_ID),
                         request -> Mono.error(new MethodNotAllowedException(request.method(), Set.of(HttpMethod.GET))));
     }
 }
