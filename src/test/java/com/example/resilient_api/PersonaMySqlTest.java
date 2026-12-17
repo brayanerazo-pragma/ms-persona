@@ -1,5 +1,6 @@
 package com.example.resilient_api;
 
+import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,11 +14,10 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
-import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
-
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,6 +51,40 @@ class PersonaMySqlTest {
                 .jsonPath("$.correo").isEqualTo(correo);
         client.get().uri("/personas/{id}", Long.MAX_VALUE).exchange().expectStatus().isNotFound()
                 .expectBody().jsonPath("$.code").isEqualTo("404");
+    }
+
+    @Test
+    void recorrePaginasEnOrdenYDetectaElFinal() {
+        Long count = database.sql("SELECT count(*) AS total FROM personas")
+                .map(row -> row.get("total", Long.class)).one().block(Duration.ofSeconds(10));
+        assertThat(count).isNotNull();
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            PersonaResponse response = client.post().uri("/personas").contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue("{\"nombre\":\"Ana\",\"correo\":\"hu7c-" + UUID.randomUUID() + "@example.com\"}")
+                    .exchange().expectStatus().isCreated().expectBody(PersonaResponse.class)
+                    .returnResult().getResponseBody();
+            assertThat(response).isNotNull();
+            ids.add(response.id().intValue());
+        }
+        for (int i = 0; i < 3; i++) {
+            client.get().uri("/personas?page=" + (count + i) + "&size=1")
+                    .header("X-Role", "ADMIN")
+                    .exchange().expectStatus().isOk().expectBody()
+                    .jsonPath("$.personas.length()").isEqualTo(1)
+                    .jsonPath("$.personas[0].id").isEqualTo(ids.get(i))
+                    .jsonPath("$.hasNext").isEqualTo(i < 2);
+        }
+        client.get().uri("/personas?page=" + (count + 3) + "&size=1")
+                .header("X-Role", "ADMIN")
+                .exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.personas.length()").isEqualTo(0)
+                .jsonPath("$.hasNext").isEqualTo(false);
+        client.get().uri("/personas?page=2147483647&size=100")
+                .header("X-Role", "ADMIN")
+                .exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.personas.length()").isEqualTo(0)
+                .jsonPath("$.hasNext").isEqualTo(false);
     }
 
     @Test

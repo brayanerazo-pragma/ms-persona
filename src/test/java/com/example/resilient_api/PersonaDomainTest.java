@@ -4,11 +4,14 @@ import com.example.resilient_api.domain.enums.TechnicalMessage;
 import com.example.resilient_api.domain.exceptions.BusinessException;
 import com.example.resilient_api.domain.model.Persona;
 import com.example.resilient_api.domain.model.Correo;
+import com.example.resilient_api.domain.model.Paginacion;
 import com.example.resilient_api.domain.spi.PersonaPersistencePort;
 import com.example.resilient_api.domain.usecase.RegistrarPersonaUseCase;
 import com.example.resilient_api.domain.usecase.ConsultarPersonaUseCase;
+import com.example.resilient_api.domain.usecase.ListarPersonasUseCase;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +30,8 @@ class PersonaDomainTest {
 
     @Test
     void rechazaModeloInvalido() {
-        assertThatThrownBy(() -> new Persona(null, " ", new Correo("ana@example.com")))
+        Correo correo = new Correo("ana@example.com");
+        assertThatThrownBy(() -> new Persona(null, " ", correo))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getTechnicalMessage())
                 .isEqualTo(TechnicalMessage.PERSONA_INVALIDA);
@@ -66,6 +70,28 @@ class PersonaDomainTest {
                 .expectErrorMatches(e -> e instanceof BusinessException business
                         && business.getTechnicalMessage() == TechnicalMessage.PERSONA_NO_ENCONTRADA)
                 .verify();
+    }
+
+    @Test
+    void listadoSolicitaUnaPersonaAdicionalYCalculaOffsetSinDesbordamiento() {
+        PersonaPersistencePort persistence = mock(PersonaPersistencePort.class);
+        Persona persona = new Persona(1L, "Ana", new Correo("ana@example.com"));
+        when(persistence.listar(214748364700L, 101)).thenReturn(Flux.just(persona));
+        StepVerifier.create(new ListarPersonasUseCase(persistence).listar(new Paginacion(Integer.MAX_VALUE, 100)))
+                .expectNext(persona).verifyComplete();
+        verify(persistence).listar(214748364700L, 101);
+    }
+
+    @Test
+    void paginacionValidaLimitesYCalculaDesplazamiento() {
+        assertThat(new Paginacion(0, 1).offset()).isZero();
+        assertThat(new Paginacion(Integer.MAX_VALUE, 100).offset()).isEqualTo(214748364700L);
+        for (int[] valores : new int[][]{{-1, 1}, {0, 0}, {0, 101}}) {
+            assertThatThrownBy(() -> new Paginacion(valores[0], valores[1]))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting(e -> ((BusinessException) e).getTechnicalMessage())
+                    .isEqualTo(TechnicalMessage.INVALID_PARAMETERS);
+        }
     }
 
     @Test

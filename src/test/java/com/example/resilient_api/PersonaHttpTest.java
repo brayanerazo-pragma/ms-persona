@@ -17,8 +17,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -176,6 +178,61 @@ class PersonaHttpTest {
     }
 
     @Test
+    void listaPersonasConValoresPorDefectoYDetectaPaginaSiguiente() {
+        when(repository.listar(0L, 21)).thenReturn(Flux.range(1, 21)
+                .map(i -> new PersonaEntity((long) i, "Ana", "ana@example.com")));
+        client.get().uri("/personas").header("X-Role", "ADMIN").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.personas.length()").isEqualTo(20)
+                .jsonPath("$.personas[0].id").isEqualTo(1)
+                .jsonPath("$.personas[0].nombre").isEqualTo("Ana")
+                .jsonPath("$.personas[0].correo").isEqualTo("ana@example.com")
+                .jsonPath("$.page").isEqualTo(0).jsonPath("$.size").isEqualTo(20)
+                .jsonPath("$.hasNext").isEqualTo(true);
+        verify(repository).listar(0L, 21);
+    }
+
+    @Test
+    void listaPaginaVaciaYRespetaLimites() {
+        when(repository.listar(214748364700L, 101)).thenReturn(Flux.empty());
+        client.get().uri("/personas?page=2147483647&size=100").header("X-Role", "ADMIN").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.personas.length()").isEqualTo(0)
+                .jsonPath("$.page").isEqualTo(2147483647).jsonPath("$.size").isEqualTo(100)
+                .jsonPath("$.hasNext").isEqualTo(false);
+        verify(repository).listar(214748364700L, 101);
+    }
+
+    @Test
+    void rechazaPaginacionInvalida() {
+        for (String query : new String[]{"page=-1", "page=abc", "page=2147483648", "page=",
+                "page=1&page=2", "size=0", "size=101", "size=-1", "size=abc", "size=1&size=2"}) {
+            client.get().uri("/personas?" + query).header("X-Role", "ADMIN").exchange().expectStatus().isBadRequest()
+                    .expectBody().jsonPath("$.code").isEqualTo("400");
+        }
+        verify(repository, never()).listar(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void listadoNoExponeErroresInternos() {
+        when(repository.listar(0L, 21)).thenReturn(Flux.error(new IllegalStateException("detalle privado")));
+        client.get().uri("/personas").header("X-Role", "ADMIN").exchange().expectStatus().is5xxServerError()
+                .expectBody().jsonPath("$.code").isEqualTo("500")
+                .jsonPath("$.message").isEqualTo("Something went wrong, please try again");
+    }
+
+    @Test
+    void listadoExigeUnaUnicaCabeceraDeAdministrador() {
+        client.get().uri("/personas").exchange().expectStatus().isForbidden()
+                .expectBody().jsonPath("$.code").isEqualTo("403")
+                .jsonPath("$.message").isEqualTo("Rol no autorizado para esta operacion");
+        client.get().uri("/personas").header("X-Role", "PERSONA").exchange().expectStatus().isForbidden();
+        client.get().uri("/personas").header("X-Role", "").exchange().expectStatus().isForbidden();
+        client.get().uri("/personas").header("X-Role", "ADMIN", "PERSONA").exchange().expectStatus().isForbidden();
+        client.get().uri("/personas").header("X-Role", "ADMIN,PERSONA").exchange().expectStatus().isForbidden();
+        client.get().uri("/personas").header("X-Role", "admin").exchange().expectStatus().isForbidden();
+        verify(repository, never()).listar(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
     void publicaOpenApiYSwagger() {
         client.get().uri("/v3/api-docs").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.paths['/personas'].post.responses['201']").exists()
@@ -193,12 +250,27 @@ class PersonaHttpTest {
                 .jsonPath("$.paths['/personas/{id}'].get.responses['400']").exists()
                 .jsonPath("$.paths['/personas/{id}'].get.responses['404']").exists()
                 .jsonPath("$.paths['/personas/{id}'].get.responses['500']").exists()
-                .jsonPath("$.paths['/personas/{id}'].get.security").doesNotExist();
+                .jsonPath("$.paths['/personas/{id}'].get.security").doesNotExist()
+                .jsonPath("$.paths['/personas'].get.parameters[0].schema.default").isEqualTo(0)
+                .jsonPath("$.paths['/personas'].get.parameters[1].schema.default").isEqualTo(20)
+                .jsonPath("$.paths['/personas'].get.parameters[1].schema.maximum").isEqualTo(100)
+                .jsonPath("$.paths['/personas'].get.responses['200']").exists()
+                .jsonPath("$.paths['/personas'].get.responses['400']").exists()
+                .jsonPath("$.paths['/personas'].get.responses['403']").exists()
+                .jsonPath("$.paths['/personas'].get.responses['500']").exists()
+                .jsonPath("$.paths['/personas'].get.parameters[2].name").isEqualTo("X-Role")
+                .jsonPath("$.paths['/personas'].get.parameters[2].required").isEqualTo(true)
+                .jsonPath("$.paths['/personas'].get.parameters[2].schema.enum[0]").isEqualTo("ADMIN")
+                .jsonPath("$.components.schemas.PersonasPageResponse.properties.personas").exists()
+                .jsonPath("$.components.schemas.PersonasPageResponse.properties.page").exists()
+                .jsonPath("$.components.schemas.PersonasPageResponse.properties.size").exists()
+                .jsonPath("$.components.schemas.PersonasPageResponse.properties.hasNext").exists()
+                .jsonPath("$.paths['/personas'].get.security").doesNotExist();
         var redirect = client.get().uri("/swagger-ui.html").exchange().expectStatus().is3xxRedirection()
                 .returnResult(Void.class).getResponseHeaders().getLocation();
-        assert redirect != null;
+        assertThat(redirect).isNotNull();
         client.get().uri(redirect).exchange().expectStatus().isOk()
-                .expectBody(String.class).value(body -> org.assertj.core.api.Assertions.assertThat(body).contains("Swagger UI"));
+                .expectBody(String.class).value(body -> assertThat(body).contains("Swagger UI"));
     }
 
     @Test
@@ -209,7 +281,8 @@ class PersonaHttpTest {
     @Test
     void conservaEstadoDeMetodoNoPermitido() {
         client.put().uri("/personas").exchange().expectStatus().isEqualTo(405)
-                .expectHeader().valueEquals("Allow", "POST");
+                .expectHeader().valueMatches("Allow", ".*GET.*")
+                .expectHeader().valueMatches("Allow", ".*POST.*");
         client.put().uri("/personas/1").exchange().expectStatus().isEqualTo(405)
                 .expectHeader().valueEquals("Allow", "GET");
     }
