@@ -22,6 +22,15 @@ devuelve 400, una persona inexistente 404 y un error interno 500. Cualquier
 consumidor que conozca el ID puede consultar el correo: no hay autenticacion
 ni control de acceso en esta operacion.
 
+`GET /personas` exige una unica cabecera `X-Role: ADMIN` y expone ID, nombre y correo
+de todas las personas. Sin ella o con otro valor responde 403. Es una simulacion:
+la cabecera no autentica al usuario. Admite `page` (entero de 32 bits desde 0, por defecto 0)
+y `size` (de 1 a 100, por defecto 20); devuelve 400 para parametros invalidos.
+Los resultados se ordenan por ID ascendente, sin filtros, y la respuesta incluye
+`personas`, `page`, `size` y `hasNext`. Una pagina sin resultados devuelve
+`personas: []` y `hasNext: false`. Las paginas reflejan los datos al momento
+de cada consulta, sin garantizar una instantanea entre solicitudes.
+
 El endpoint usa rutas funcionales WebFlux, un handler y mappers MapStruct con
 configuracion compartida. `PersonaOpenApiConfig` declara el contrato y el
 manejador global traduce y escribe los errores HTTP.
@@ -30,8 +39,8 @@ normalizacion y validacion de la direccion.
 
 El filtro `RoleAuthorizationWebFilter` acepta reglas `RouteRoleRule` como beans
 Spring, con metodo, patron de ruta, roles permitidos y mensaje de rechazo.
-No hay reglas configuradas actualmente: el registro, la consulta y Swagger siguen publicos.
-Si se agregan reglas, se exige una unica cabecera `X-Role` que coincida con
+El listado exige `ADMIN`; el registro, la consulta por ID y Swagger no tienen
+reglas de roles. Se exige una unica cabecera `X-Role` que coincida con
 todas las reglas aplicables. Esta cabecera no autentica al usuario; para
 confiar en ella se necesita un gateway autenticado que la sobrescriba y
 restrinja el acceso directo al servicio.
