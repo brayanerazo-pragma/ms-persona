@@ -1,5 +1,8 @@
 # Registro de personas
 
+El servidor HTTP escucha en `8084` por defecto. Se puede cambiar con
+`SERVER_PORT`; este puerto es independiente de `DB_PORT` para MySQL.
+
 `POST /personas` es publico y recibe JSON con `nombre` y `correo`. Ambos son
 obligatorios, tienen un maximo de 100 puntos de codigo Unicode y se guardan sin espacios
 exteriores. El correo se valida por formato y es unico distinguiendo
@@ -49,6 +52,27 @@ La aplicacion usa MySQL 8.4 y R2DBC. Copia `.env.example` a `.env`,
 configura las credenciales locales y arranca `docker compose up -d`.
 Compose carga `.env`, pero la aplicacion requiere exportar `DB_HOST`,
 `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` en su entorno.
+
+La instancia es independiente: `localhost:3310`, base `persona_db`, usuario
+`persona_user` y volumen propio. Dentro del contenedor MySQL usa 3306.
+Los puertos locales de los otros micros son tecnologia 3307, capacidad 3308
+y bootcamp 3309. No uses el mismo nombre de proyecto Compose para los micros.
+Compose publica los puertos en todas las interfaces del equipo; restringe el
+acceso mediante el firewall si no deseas conexiones desde otros equipos.
+Actualiza tambien `DB_PORT` en el entorno de la aplicacion y en las
+configuraciones de ejecucion del IDE; despues ejecuta `docker compose up -d`.
+
+En IntelliJ crea una conexion MySQL con esos datos e ingresa `DB_PASSWORD`
+desde tu `.env`. Para ver todos los esquemas de esta instancia, crea otra
+conexion como `root` usando `MYSQL_ROOT_PASSWORD`, sin limitar la base, y
+selecciona los esquemas en Schemas. Root ya lo crea la imagen al inicializar
+el volumen; no lo uses en la aplicacion. No existe un root global entre
+contenedores: cada servidor requiere su propia conexion.
+
+Las variables de inicializacion solo se aplican a volumenes nuevos. Cambiar
+`.env` no cambia claves ni migra datos existentes de una instancia compartida.
+Respalda y migra esos datos explicitamente si los hay; no elimines volumenes
+para corregir credenciales. Guarda las claves en el IDE, no en Git.
 
 El unico archivo `application.yaml` activa `schema.sql` para los perfiles
 `local` y `dev`; sin perfil, en `staging` y en `prod` la inicializacion esta
