@@ -25,4 +25,13 @@ class ApplicationProfilesTest {
         contextRunner.run(context -> assertThat(context.getEnvironment().getProperty("spring.sql.init.mode"))
                 .isEqualTo("never"));
     }
+
+    @Test
+    void configuraPuertoPredeterminadoYPermiteCambiarlo() {
+        contextRunner.run(context -> assertThat(context.getEnvironment().getProperty("server.port"))
+                .isEqualTo("8084"));
+        contextRunner.withPropertyValues("SERVER_PORT=8090")
+                .run(context -> assertThat(context.getEnvironment().getProperty("server.port"))
+                        .isEqualTo("8090"));
+    }
 }

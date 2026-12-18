@@ -1,5 +1,8 @@
 # Registro de personas
 
+El servidor HTTP escucha en `8084` por defecto. Se puede cambiar con
+`SERVER_PORT`; este puerto es independiente de `DB_PORT` para MySQL.
+
 `POST /personas` es publico y recibe JSON con `nombre` y `correo`. Ambos son
 obligatorios, tienen un maximo de 100 puntos de codigo Unicode y se guardan sin espacios
 exteriores. El correo se valida por formato y es unico distinguiendo
