@@ -89,6 +89,44 @@ La clave del antiguo servicio externo se encontraba en la configuracion
 versionada. Eliminarla del archivo actual no la elimina del historial:
 revocarla o rotarla si sigue vigente.
 
+## Inscripcion en bootcamps (HU 7)
+
+`POST /personas/{personaId}/inscripciones` es publico (sin autenticacion) y recibe
+`{ "bootcampIds": [1, 2] }`: entre 1 y 5 identificadores positivos y no repetidos.
+La operacion es todo o nada y responde `201` con `personaId` y las inscripciones
+creadas (`bootcampId`, `nombre`, `fechaLanzamiento`, `duracionDias`, `fechaFin`,
+`horaInicio`, `horaFin`).
+
+Reglas:
+- Cada bootcamp ocurre todos los dias entre `fechaLanzamiento` y `fechaFin`
+  (`fechaLanzamiento + duracionDias - 1`), de `horaInicio` a `horaFin`, siempre en
+  la zona America/Bogota (formato `HH:mm`). Se pueden inscribir dos bootcamps el mismo
+  dia en horarios distintos; que uno termine justo cuando empieza otro es valido.
+- Hay solapamiento si los rangos de fechas se cruzan y los horarios diarios se cruzan por
+  mas de un instante.
+- Maximo 5 bootcamps activos (en curso o futuros) por persona; los finalizados no cuentan
+  pero no se puede inscribir en uno finalizado. El limite se garantiza bloqueando la fila
+  de la persona dentro de una transaccion (`SELECT ... FOR UPDATE`) y la unicidad
+  `(persona_id, bootcamp_id)` esta respaldada por una restriccion de la base de datos.
+- Las fechas y horas del bootcamp se copian a la tabla `inscripciones` al inscribir.
+
+| Caso | Estado |
+| --- | --- |
+| `personaId` o cuerpo invalidos | 400 |
+| Persona o bootcamp inexistente | 404 |
+| Inscripcion repetida, solapamiento, mas de 5 activos o bootcamp finalizado | 409 |
+| ms-bootcamp no disponible, con timeout o respuesta incoherente | 503 (no se guarda nada) |
+
+Los bootcamps se consultan con `GET /bootcamps/{id}` de ms-bootcamp (HU 4A, pendiente de
+implementar alla). Se configura con `BOOTCAMP_SERVICE_BASE_URL` (por defecto
+`http://localhost:8083`) y `BOOTCAMP_SERVICE_TIMEOUT` (por defecto `2s`); ante fallos
+transitorios (5xx, conexion o timeout) se reintenta una vez. No hay circuit breaker.
+No se notifica a ms-reporte (HU 8): queda fuera de esta HU.
+
+La tabla `inscripciones` se crea con `schema.sql` (perfiles `local` y `dev`); en otros
+entornos debe crearse antes del despliegue. La prueba `InscripcionMySqlTest` usa las mismas
+variables `HU10_*` y verifica el limite de cinco con solicitudes simultaneas.
+
 La prueba opcional `PersonaMySqlTest` requiere una base MySQL 8.4 aislada
 y desechable indicada con `HU10_R2DBC_URL`, `HU10_DB_USER` y
 `HU10_DB_PASSWORD`. Inserta registros de prueba y verifica concurrencia real.
