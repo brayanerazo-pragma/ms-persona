@@ -117,16 +117,11 @@ Reglas:
 | Inscripcion repetida, solapamiento, mas de 5 activos o bootcamp finalizado | 409 |
 | ms-bootcamp no disponible, con timeout o respuesta incoherente | 503 (no se guarda nada) |
 
-Los bootcamps se consultan con `GET /bootcamps/{id}` de ms-bootcamp (HU 4A). Se configura
-con `BOOTCAMP_SERVICE_BASE_URL` (por defecto
+Los bootcamps se consultan con `GET /bootcamps/{id}` de ms-bootcamp (HU 4A, pendiente de
+implementar alla). Se configura con `BOOTCAMP_SERVICE_BASE_URL` (por defecto
 `http://localhost:8083`) y `BOOTCAMP_SERVICE_TIMEOUT` (por defecto `2s`); ante fallos
 transitorios (5xx, conexion o timeout) se reintenta una vez. No hay circuit breaker.
-Notificacion a ms-reporte (HU 8): tras confirmar la inscripcion se envia, en segundo plano, un
-`POST /reportes/bootcamps/{bootcampId}/inscripciones` por bootcamp con `{personaId, nombre, correo}`
-(ms-reporte es idempotente por `personaId`). Tiene timeout (`REPORT_SERVICE_TIMEOUT`, `2s`) y dos
-reintentos ante 5xx, conexion o timeout; un 404 (reporte aun inexistente) o cualquier fallo solo se
-registra en el log y no afecta la respuesta ni la inscripcion. `REPORT_SERVICE_BASE_URL` por defecto
-`http://localhost:8085`. Si ms-reporte estaba caido, esa inscripcion no se reenvia automaticamente.
+No se notifica a ms-reporte (HU 8): queda fuera de esta HU.
 
 La tabla `inscripciones` se crea con `schema.sql` (perfiles `local` y `dev`); en otros
 entornos debe crearse antes del despliegue. La prueba `InscripcionMySqlTest` usa las mismas
