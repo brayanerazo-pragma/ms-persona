@@ -3,7 +3,6 @@ package com.example.resilient_api.application.config;
 import com.example.resilient_api.domain.spi.BootcampConsultaPort;
 import com.example.resilient_api.domain.spi.InscripcionPersistencePort;
 import com.example.resilient_api.domain.spi.PersonaPersistencePort;
-import com.example.resilient_api.domain.spi.ReporteInscripcionPort;
 import com.example.resilient_api.domain.usecase.InscribirPersonaUseCase;
 import com.example.resilient_api.domain.usecase.ConsultarPersonaUseCase;
 import com.example.resilient_api.domain.usecase.RegistrarPersonaUseCase;
@@ -37,9 +36,8 @@ public class UseCasesConfig {
     @Bean
     public InscribirPersonaUseCase inscribirPersonaUseCase(PersonaPersistencePort personas,
                                                            BootcampConsultaPort bootcamps,
-                                                           InscripcionPersistencePort inscripciones,
-                                                           ReporteInscripcionPort reporte, Clock clock) {
-        return new InscribirPersonaUseCase(personas, bootcamps, inscripciones, reporte, clock);
+                                                           InscripcionPersistencePort inscripciones, Clock clock) {
+        return new InscribirPersonaUseCase(personas, bootcamps, inscripciones, clock);
     }
 
     @Bean
