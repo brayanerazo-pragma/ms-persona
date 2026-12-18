@@ -17,6 +17,10 @@ bootcamp-service:
   base-url: ${BOOTCAMP_SERVICE_BASE_URL:http://localhost:8083}
   timeout: ${BOOTCAMP_SERVICE_TIMEOUT:2s}
 
+report-service:
+  base-url: ${REPORT_SERVICE_BASE_URL:http://localhost:8085}
+  timeout: ${REPORT_SERVICE_TIMEOUT:2s}
+
 management:
   tracing:
     sampling:

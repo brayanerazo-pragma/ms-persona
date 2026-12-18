@@ -9,6 +9,7 @@ import com.example.resilient_api.domain.model.Persona;
 import com.example.resilient_api.domain.spi.BootcampConsultaPort;
 import com.example.resilient_api.domain.spi.InscripcionPersistencePort;
 import com.example.resilient_api.domain.spi.PersonaPersistencePort;
+import com.example.resilient_api.domain.spi.ReporteInscripcionPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,8 @@ class InscripcionHttpTest {
     BootcampConsultaPort bootcamps;
     @MockBean
     InscripcionPersistencePort inscripciones;
+    @MockBean
+    ReporteInscripcionPort reporte;
 
     static LocalDate inicio(long id) {
         return LocalDate.now().plusDays(10 + 40 * id);
@@ -58,6 +61,7 @@ class InscripcionHttpTest {
     void preparar() {
         when(personas.consultarPorId(7L)).thenReturn(Mono.just(new Persona(7L, "Ana", new Correo("ana@example.com"))));
         when(personas.consultarPorId(8L)).thenReturn(Mono.empty());
+        when(reporte.notificarInscripciones(any(), any())).thenReturn(Mono.empty());
         when(bootcamps.consultarPorId(anyLong())).thenAnswer(call -> Mono.just(bootcamp(call.getArgument(0))));
         when(inscripciones.inscribir(anyLong(), any(), any(), any())).thenAnswer(call -> {
             List<Bootcamp> solicitados = call.getArgument(1);
