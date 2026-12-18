@@ -2,6 +2,7 @@ package com.example.resilient_api.infrastructure.entrypoints.handler;
 
 import com.example.resilient_api.domain.enums.TechnicalMessage;
 import com.example.resilient_api.domain.exceptions.BusinessException;
+import com.example.resilient_api.domain.exceptions.TechnicalException;
 import com.example.resilient_api.infrastructure.entrypoints.util.APIResponse;
 import com.example.resilient_api.infrastructure.entrypoints.util.ErrorDTO;
 import org.springframework.http.HttpHeaders;
@@ -19,13 +20,22 @@ import java.util.Map;
 public class ErrorResponseTranslator {
     private static final Map<TechnicalMessage, HttpStatus> BUSINESS_STATUSES = Map.of(
             TechnicalMessage.CORREO_DUPLICADO, HttpStatus.CONFLICT,
-            TechnicalMessage.PERSONA_NO_ENCONTRADA, HttpStatus.NOT_FOUND
+            TechnicalMessage.PERSONA_NO_ENCONTRADA, HttpStatus.NOT_FOUND,
+            TechnicalMessage.BOOTCAMP_NO_ENCONTRADO, HttpStatus.NOT_FOUND,
+            TechnicalMessage.INSCRIPCION_DUPLICADA, HttpStatus.CONFLICT,
+            TechnicalMessage.INSCRIPCION_SOLAPADA, HttpStatus.CONFLICT,
+            TechnicalMessage.LIMITE_INSCRIPCIONES, HttpStatus.CONFLICT,
+            TechnicalMessage.BOOTCAMP_FINALIZADO, HttpStatus.CONFLICT
     );
 
     public ErrorResponse translate(Throwable exception) {
         if (exception instanceof BusinessException business) {
             TechnicalMessage message = business.getTechnicalMessage();
             return apiError(BUSINESS_STATUSES.getOrDefault(message, HttpStatus.BAD_REQUEST), message);
+        }
+        if (exception instanceof TechnicalException technical
+                && technical.getTechnicalMessage() == TechnicalMessage.BOOTCAMP_NO_DISPONIBLE) {
+            return apiError(HttpStatus.SERVICE_UNAVAILABLE, TechnicalMessage.BOOTCAMP_NO_DISPONIBLE);
         }
         if (exception instanceof ServerWebInputException) {
             return apiError(HttpStatus.BAD_REQUEST, TechnicalMessage.PERSONA_INVALIDA);

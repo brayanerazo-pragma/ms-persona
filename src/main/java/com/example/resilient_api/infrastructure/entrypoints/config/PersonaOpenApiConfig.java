@@ -1,5 +1,7 @@
 package com.example.resilient_api.infrastructure.entrypoints.config;
 
+import com.example.resilient_api.infrastructure.entrypoints.dto.InscribirPersonaRequest;
+import com.example.resilient_api.infrastructure.entrypoints.dto.InscripcionesResponse;
 import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
 import com.example.resilient_api.infrastructure.entrypoints.dto.PersonasPageResponse;
 import com.example.resilient_api.infrastructure.entrypoints.dto.RegistrarPersonaRequest;
@@ -41,7 +43,8 @@ public class PersonaOpenApiConfig {
                 openApi.setComponents(new Components());
             }
             ModelConverters converters = ModelConverters.getInstance();
-            for (Class<?> type : List.of(RegistrarPersonaRequest.class, PersonaResponse.class, PersonasPageResponse.class, APIResponse.class)) {
+            for (Class<?> type : List.of(RegistrarPersonaRequest.class, PersonaResponse.class, PersonasPageResponse.class, APIResponse.class,
+                    InscribirPersonaRequest.class, InscripcionesResponse.class)) {
                 converters.readAll(type).forEach(openApi.getComponents()::addSchemas);
             }
             Operation register = new Operation()
@@ -93,6 +96,29 @@ public class PersonaOpenApiConfig {
                             .addApiResponse("403", response("Rol no autorizado o cabecera ausente", API_RESPONSE_SCHEMA))
                             .addApiResponse(INTERNAL_SERVER_ERROR, response(ERROR_INTERNO, API_RESPONSE_SCHEMA)));
             openApi.path(PersonaPaths.PERSONAS, new PathItem().post(register).get(list));
+            Operation enroll = new Operation()
+                    .operationId("inscribirPersonaEnBootcamps")
+                    .tags(List.of(PERSONAS_TAG))
+                    .summary("Inscribir una persona en uno o varios bootcamps")
+                    .description("Operacion publica sin autenticacion. Todo o nada: si un bootcamp falla no se guarda ninguno. "
+                            + "Maximo 5 bootcamps activos (en curso o futuros) por persona. Cada bootcamp ocurre cada dia "
+                            + "entre fechaLanzamiento y fechaFin (fechaLanzamiento + duracionDias - 1) de horaInicio a horaFin, "
+                            + "hora de America/Bogota. Dos bootcamps se solapan si comparten dias y sus horarios se cruzan; "
+                            + "que uno termine justo cuando empieza el otro es valido. Consulta los bootcamps a ms-bootcamp.")
+                    .addParametersItem(new Parameter().name("personaId").in("path").required(true)
+                            .description("Identificador entero positivo de 64 bits de la persona")
+                            .schema(new IntegerSchema().format("int64").minimum(BigDecimal.ONE)))
+                    .requestBody(new RequestBody().required(true)
+                            .content(json(new Schema<>().$ref("#/components/schemas/InscribirPersonaRequest"))))
+                    .responses(new ApiResponses()
+                            .addApiResponse("201", response("Inscripciones creadas", "InscripcionesResponse"))
+                            .addApiResponse(BAD_REQUEST, response("Persona o solicitud invalida", API_RESPONSE_SCHEMA))
+                            .addApiResponse("404", response("Persona o bootcamp no encontrado", API_RESPONSE_SCHEMA))
+                            .addApiResponse("409", response("Inscripcion repetida, solapada, limite de 5 o bootcamp finalizado",
+                                    API_RESPONSE_SCHEMA))
+                            .addApiResponse(INTERNAL_SERVER_ERROR, response(ERROR_INTERNO, API_RESPONSE_SCHEMA))
+                            .addApiResponse("503", response("ms-bootcamp no disponible", API_RESPONSE_SCHEMA)));
+            openApi.path(PersonaPaths.INSCRIPCIONES_POR_PERSONA, new PathItem().post(enroll));
         };
     }
 
