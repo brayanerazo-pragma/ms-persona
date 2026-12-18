@@ -2,7 +2,9 @@ package com.example.resilient_api;
 
 import com.example.resilient_api.domain.model.Bootcamp;
 import com.example.resilient_api.domain.spi.BootcampConsultaPort;
+import com.example.resilient_api.domain.spi.ReporteInscripcionPort;
 import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,14 @@ class InscripcionMySqlTest {
     DatabaseClient database;
     @MockBean
     BootcampConsultaPort bootcamps;
+    @MockBean
+    ReporteInscripcionPort reporte;
+
+    @BeforeEach
+    void sinReporteReal() {
+        org.mockito.Mockito.when(reporte.notificarInscripciones(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(Mono.empty());
+    }
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
