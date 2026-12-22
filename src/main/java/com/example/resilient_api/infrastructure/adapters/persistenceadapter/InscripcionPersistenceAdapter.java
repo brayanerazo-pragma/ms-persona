@@ -26,13 +26,16 @@ public class InscripcionPersistenceAdapter implements InscripcionPersistencePort
     private final InscripcionEntityMapper mapper;
     private final DatabaseClient database;
     private final TransactionalOperator transaction;
+    private final ReportePendienteAdapter pendientes;
 
     public InscripcionPersistenceAdapter(InscripcionRepository repository, InscripcionEntityMapper mapper,
-                                         DatabaseClient database, TransactionalOperator transaction) {
+                                         DatabaseClient database, TransactionalOperator transaction,
+                                         ReportePendienteAdapter pendientes) {
         this.repository = repository;
         this.mapper = mapper;
         this.database = database;
         this.transaction = transaction;
+        this.pendientes = pendientes;
     }
 
     @Override
@@ -47,6 +50,7 @@ public class InscripcionPersistenceAdapter implements InscripcionPersistencePort
                         .map(bootcamp -> mapper.toNewEntity(new Inscripcion(null, personaId, bootcamp)))
                         .toList())))
                 .map(mapper::toDomain)
+                .concatMap(inscripcion -> pendientes.registrar(inscripcion.id()).thenReturn(inscripcion))
                 .collectList();
         return transaction.transactional(operacion)
                 .onErrorMap(DuplicateKeyException.class,

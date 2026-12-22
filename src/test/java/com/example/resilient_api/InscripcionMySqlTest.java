@@ -1,10 +1,10 @@
 package com.example.resilient_api;
 
 import com.example.resilient_api.domain.model.Bootcamp;
+import com.example.resilient_api.domain.model.ReportePendiente;
 import com.example.resilient_api.domain.spi.BootcampConsultaPort;
-import com.example.resilient_api.domain.spi.ReporteInscripcionPort;
+import com.example.resilient_api.domain.spi.ReportePendientePort;
 import com.example.resilient_api.infrastructure.entrypoints.dto.PersonaResponse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +31,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 @EnabledIfEnvironmentVariable(named = "HU10_R2DBC_URL", matches = ".+")
-@SpringBootTest(properties = "spring.sql.init.mode=always")
+@SpringBootTest(properties = {"spring.sql.init.mode=always", "report-service.delivery.enabled=false"})
 @AutoConfigureWebTestClient
 class InscripcionMySqlTest {
     @Autowired
@@ -40,13 +40,28 @@ class InscripcionMySqlTest {
     DatabaseClient database;
     @MockBean
     BootcampConsultaPort bootcamps;
-    @MockBean
-    ReporteInscripcionPort reporte;
+    @Autowired
+    ReportePendientePort pendientes;
 
-    @BeforeEach
-    void sinReporteReal() {
-        org.mockito.Mockito.when(reporte.notificarInscripciones(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-                .thenReturn(Mono.empty());
+    @Test
+    void cadaInscripcionConfirmadaQuedaPendienteDeReportarHastaEntregarse() {
+        bootcampsDisjuntos();
+        long personaId = crearPersona();
+        assertThat(post(personaId, "{\"bootcampIds\":[21,22]}")).isEqualTo(201);
+
+        List<ReportePendiente> mios = pendientesDe(personaId);
+        assertThat(mios).extracting(ReportePendiente::bootcampId).containsExactlyInAnyOrder(21L, 22L);
+
+        pendientes.marcarFallido(mios.get(0).inscripcionId()).block(Duration.ofSeconds(10));
+        assertThat(pendientesDe(personaId)).hasSize(1);
+
+        pendientes.marcarEntregado(mios.get(1).inscripcionId()).block(Duration.ofSeconds(10));
+        assertThat(pendientesDe(personaId)).isEmpty();
+    }
+
+    List<ReportePendiente> pendientesDe(long personaId) {
+        return pendientes.porEnviar(1000).filter(p -> p.persona().id() == personaId)
+                .collectList().block(Duration.ofSeconds(10));
     }
 
     @DynamicPropertySource
