@@ -30,7 +30,8 @@ import static org.mockito.Mockito.never;
         "spring.sql.init.mode=never",
         "spring.r2dbc.url=r2dbc:mysql://localhost:3306/test",
         "spring.r2dbc.username=test",
-        "spring.r2dbc.password=test"
+        "spring.r2dbc.password=test",
+        "report-service.delivery.enabled=false"
 })
 @AutoConfigureWebTestClient
 @Import(PersonaHttpTest.RoleTestConfig.class)

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @EnabledIfEnvironmentVariable(named = "HU10_R2DBC_URL", matches = ".+")
-@SpringBootTest(properties = "spring.sql.init.mode=always")
+@SpringBootTest(properties = {"spring.sql.init.mode=always", "report-service.delivery.enabled=false"})
 @AutoConfigureWebTestClient
 class PersonaMySqlTest {
     @Autowired

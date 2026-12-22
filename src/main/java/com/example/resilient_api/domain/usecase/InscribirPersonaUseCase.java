@@ -9,7 +9,6 @@ import com.example.resilient_api.domain.model.PoliticaInscripcion;
 import com.example.resilient_api.domain.spi.BootcampConsultaPort;
 import com.example.resilient_api.domain.spi.InscripcionPersistencePort;
 import com.example.resilient_api.domain.spi.PersonaPersistencePort;
-import com.example.resilient_api.domain.spi.ReporteInscripcionPort;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -22,16 +21,13 @@ public class InscribirPersonaUseCase implements InscribirPersonaServicePort {
     private final PersonaPersistencePort personas;
     private final BootcampConsultaPort bootcamps;
     private final InscripcionPersistencePort inscripciones;
-    private final ReporteInscripcionPort reporte;
     private final Clock clock;
 
     public InscribirPersonaUseCase(PersonaPersistencePort personas, BootcampConsultaPort bootcamps,
-                                   InscripcionPersistencePort inscripciones, ReporteInscripcionPort reporte,
-                                   Clock clock) {
+                                   InscripcionPersistencePort inscripciones, Clock clock) {
         this.personas = personas;
         this.bootcamps = bootcamps;
         this.inscripciones = inscripciones;
-        this.reporte = reporte;
         this.clock = clock;
     }
 
@@ -49,9 +45,7 @@ public class InscribirPersonaUseCase implements InscribirPersonaServicePort {
                             .collectList()
                             .doOnNext(solicitados -> PoliticaInscripcion.validarSolicitados(solicitados, hoy))
                             .flatMap(solicitados -> inscripciones.inscribir(personaId, solicitados, hoy,
-                                    activas -> PoliticaInscripcion.validar(activas, solicitados)))
-                            .flatMap(confirmadas -> reporte.notificarInscripciones(persona, confirmadas)
-                                    .thenReturn(confirmadas)));
+                                    activas -> PoliticaInscripcion.validar(activas, solicitados))));
         });
     }
 

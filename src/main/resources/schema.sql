@@ -21,3 +21,10 @@ CREATE TABLE IF NOT EXISTS inscripciones (
     CONSTRAINT inscripciones_horario_check CHECK (hora_inicio < hora_fin),
     INDEX inscripciones_persona_fin_idx (persona_id, fecha_fin)
 );
+
+CREATE TABLE IF NOT EXISTS reportes_pendientes (
+    inscripcion_id BIGINT NOT NULL PRIMARY KEY,
+    intentos INT NOT NULL DEFAULT 0,
+    proximo_intento TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    INDEX reportes_pendientes_intento_idx (proximo_intento)
+);

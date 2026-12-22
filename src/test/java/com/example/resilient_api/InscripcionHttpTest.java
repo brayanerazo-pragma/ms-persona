@@ -33,7 +33,8 @@ import static org.mockito.Mockito.when;
         "spring.sql.init.mode=never",
         "spring.r2dbc.url=r2dbc:mysql://localhost:3306/test",
         "spring.r2dbc.username=test",
-        "spring.r2dbc.password=test"
+        "spring.r2dbc.password=test",
+        "report-service.delivery.enabled=false"
 })
 @AutoConfigureWebTestClient
 class InscripcionHttpTest {
@@ -45,8 +46,6 @@ class InscripcionHttpTest {
     BootcampConsultaPort bootcamps;
     @MockBean
     InscripcionPersistencePort inscripciones;
-    @MockBean
-    ReporteInscripcionPort reporte;
 
     static LocalDate inicio(long id) {
         return LocalDate.now().plusDays(10 + 40 * id);
@@ -61,7 +60,6 @@ class InscripcionHttpTest {
     void preparar() {
         when(personas.consultarPorId(7L)).thenReturn(Mono.just(new Persona(7L, "Ana", new Correo("ana@example.com"))));
         when(personas.consultarPorId(8L)).thenReturn(Mono.empty());
-        when(reporte.notificarInscripciones(any(), any())).thenReturn(Mono.empty());
         when(bootcamps.consultarPorId(anyLong())).thenAnswer(call -> Mono.just(bootcamp(call.getArgument(0))));
         when(inscripciones.inscribir(anyLong(), any(), any(), any())).thenAnswer(call -> {
             List<Bootcamp> solicitados = call.getArgument(1);
